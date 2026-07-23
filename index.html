@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ترتيب لاعبي DZ Chess Club</title>
+<style>
+  :root{
+    --board-dark:#1b1410;
+    --board-light:#2a201a;
+    --ivory:#efe6d8;
+    --gold:#c9a15a;
+    --gold-bright:#e6c37c;
+    --silver:#b8bcc4;
+    --bronze:#b87a4a;
+    --felt:#173d2e;
+    --felt-line:#2a5943;
+    --text-dim:#a99a86;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:transparent;
+    font-family:'Tahoma','Segoe UI',system-ui,sans-serif;
+    color:var(--ivory);
+  }
+  .lb-wrap{
+    max-width:720px;
+    margin:0 auto;
+    background:linear-gradient(180deg,var(--board-dark),#120d0a);
+    border:1px solid #3a2c22;
+    border-radius:14px;
+    padding:22px 18px 28px;
+    position:relative;
+    overflow:hidden;
+  }
+  .lb-wrap::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(201,161,90,0.035) 0, rgba(201,161,90,0.035) 2px, transparent 2px, transparent 34px);
+    pointer-events:none;
+  }
+  .lb-header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:4px;
+    position:relative;
+  }
+  .lb-title{
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:.3px;
+    color:var(--gold-bright);
+  }
+  .lb-sub{
+    font-size:12px;
+    color:var(--text-dim);
+    margin-bottom:16px;
+    position:relative;
+  }
+  .lb-rows{ position:relative; display:flex; flex-direction:column; gap:6px; }
+  .lb-row{
+    display:grid;
+    grid-template-columns:34px 1fr auto auto;
+    align-items:center;
+    gap:10px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:10px;
+    padding:10px 12px;
+    transition:transform .15s ease, background .15s ease;
+  }
+  .lb-row:hover{ background:rgba(255,255,255,0.06); transform:translateX(-2px); }
+  .lb-row.top1{ border-color:rgba(230,195,124,0.55); background:linear-gradient(90deg, rgba(230,195,124,0.14), rgba(255,255,255,0.03)); }
+  .lb-row.top2{ border-color:rgba(184,188,196,0.4); }
+  .lb-row.top3{ border-color:rgba(184,122,74,0.4); }
+
+  .lb-rank{
+    font-family:'Georgia',serif;
+    font-weight:700;
+    font-size:16px;
+    text-align:center;
+    color:var(--text-dim);
+  }
+  .lb-rank.medal-1{ color:var(--gold-bright); font-size:20px; }
+  .lb-rank.medal-2{ color:var(--silver); font-size:18px; }
+  .lb-rank.medal-3{ color:var(--bronze); font-size:18px; }
+
+  .lb-name{
+    font-size:15px;
+    font-weight:600;
+    color:var(--ivory);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .lb-pts{
+    font-family:'Georgia',serif;
+    font-variant-numeric:tabular-nums;
+    font-size:15px;
+    color:var(--gold);
+    min-width:54px;
+    text-align:center;
+    background:rgba(201,161,90,0.08);
+    border-radius:6px;
+    padding:3px 8px;
+  }
+  .lb-link{
+    font-size:11px;
+    text-decoration:none;
+    color:var(--felt);
+    background:var(--gold);
+    border-radius:20px;
+    padding:6px 12px;
+    font-weight:700;
+    white-space:nowrap;
+    transition:background .15s ease, transform .15s ease;
+  }
+  .lb-link:hover{ background:var(--gold-bright); transform:scale(1.04); }
+  .lb-link.disabled{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.12);
+    color:var(--text-dim);
+    pointer-events:none;
+  }
+  .lb-footer{
+    margin-top:16px;
+    text-align:center;
+    font-size:11px;
+    color:var(--text-dim);
+    position:relative;
+  }
+  .lb-state{
+    text-align:center;
+    padding:30px 10px;
+    color:var(--text-dim);
+    font-size:13px;
+  }
+  @media (max-width:420px){
+    .lb-name{ font-size:13.5px; }
+    .lb-link{ padding:5px 9px; font-size:10px; }
+    .lb-pts{ font-size:13px; min-width:44px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="lb-wrap">
+  <div class="lb-header">
+    <div class="lb-title">♞ ترتيب DZ Chess Club</div>
+  </div>
+  <div class="lb-sub" id="lbUpdated">يتم التحديث كل أسبوع بعد بطولة الجمعة</div>
+  <div id="lbBody">
+    <div class="lb-state">جارِ تحميل الترتيب…</div>
+  </div>
+  <div class="lb-footer">🥇 +10  ·  🥈 +5  ·  🥉 +3 عن كل بطولة أسبوعية</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+  // 1) Publish your Google Sheet's "Leaderboard" tab to the web as CSV
+  //    (File -> Share -> Publish to web -> select "Leaderboard" -> CSV)
+  // 2) Paste that link below, replacing the placeholder.
+  const CSV_URL = "https://docs.google.com/spreadsheets/d/1_A2Mymi8JxPV-Fv1oaAthQcWniO46RBbgiCZzKOoI90/edit?usp=sharing";
+
+  const body = document.getElementById('lbBody');
+
+  function medalClass(rank){
+    if(rank===1) return 'top1';
+    if(rank===2) return 'top2';
+    if(rank===3) return 'top3';
+    return '';
+  }
+  function medalIcon(rank){
+    if(rank===1) return '🥇 1';
+    if(rank===2) return '🥈 2';
+    if(rank===3) return '🥉 3';
+    return rank;
+  }
+
+  function render(rows){
+    // rows: [{Rank, Player, "Total Points", "Special Link Name", "Special Link URL"}]
+    const clean = rows
+      .filter(r => r.Player && r.Player.trim() !== '')
+      .map(r => ({
+        rank: parseInt(r.Rank, 10) || 0,
+        name: r.Player.trim(),
+        pts: parseFloat(r['Total Points']) || 0,
+        linkName: (r['Special Link Name']||'').trim(),
+        linkUrl: (r['Special Link URL']||'').trim()
+      }))
+      .sort((a,b) => b.pts - a.pts);
+
+    if(clean.length === 0){
+      body.innerHTML = '<div class="lb-state">لا يوجد لاعبون بعد.</div>';
+      return;
+    }
+
+    body.innerHTML = '<div class="lb-rows">' + clean.map(p => `
+      <div class="lb-row ${medalClass(p.rank)}">
+        <div class="lb-rank ${p.rank<=3 ? 'medal-'+p.rank : ''}">${medalIcon(p.rank)}</div>
+        <div class="lb-name">${escapeHtml(p.name)}</div>
+        <div class="lb-pts">${p.pts} نقطة</div>
+        ${p.linkUrl
+          ? `<a class="lb-link" href="${escapeAttr(p.linkUrl)}" target="_blank" rel="noopener">حسابه ↗</a>`
+          : `<span class="lb-link disabled">—</span>`}
+      </div>
+    `).join('') + '</div>';
+  }
+
+  function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function escapeAttr(s){ return escapeHtml(s); }
+
+  function load(){
+    if(CSV_URL.includes('PASTE_YOUR')){
+      body.innerHTML = '<div class="lb-state">⚠️ لم يتم ربط جدول البيانات بعد.<br>ضع رابط CSV في الكود.</div>';
+      return;
+    }
+    Papa.parse(CSV_URL, {
+      download: true,
+      header: true,
+      complete: (res) => render(res.data),
+      error: () => {
+        body.innerHTML = '<div class="lb-state">تعذّر تحميل الترتيب حالياً. أعد المحاولة لاحقاً.</div>';
+      }
+    });
+  }
+
+  load();
+</script>
+
+</body>
+</html>
