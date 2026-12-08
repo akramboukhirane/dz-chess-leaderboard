@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المتصدر الحالي - DZ Chess Club</title>
+<style>
+  /* home-card V0.1 (2026-12-08): same palette as the leaderboard page (index.html) */
+  :root{
+    --board-dark:#1b1410; --ivory:#efe6d8; --gold:#c9a15a; --gold-bright:#e6c37c;
+    --silver:#b8bcc4; --bronze:#b87a4a; --felt:#173d2e; --text-dim:#a99a86;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:transparent;font-family:'Tahoma','Segoe UI',system-ui,sans-serif;color:var(--ivory);}
+  .card{
+    max-width:720px;margin:0 auto;overflow:hidden;position:relative;
+    background:linear-gradient(180deg,var(--board-dark),#120d0a);
+    border:1px solid #3a2c22;border-radius:14px;
+  }
+  .grid{display:grid;grid-template-columns:1fr;}
+  .pic{display:block;width:100%;height:auto;border-bottom:1px solid #3a2c22;}
+  .pic[hidden]{display:none;}
+  .inner{padding:20px 18px 22px;position:relative;}
+  .desc{font-size:13.5px;line-height:1.9;color:var(--ivory);margin:0 0 16px;white-space:pre-line;}
+  @media (min-width:640px){
+    .card{max-width:960px;}
+    .grid.has-pic{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch;}
+    .grid.has-pic .pic{height:100%;object-fit:cover;border-bottom:0;border-inline-end:1px solid #3a2c22;}
+  }
+  .inner::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:repeating-linear-gradient(45deg,rgba(201,161,90,.035) 0,rgba(201,161,90,.035) 2px,transparent 2px,transparent 34px);
+  }
+  .inner>*{position:relative;}
+  .kicker{font-size:13px;color:var(--text-dim);margin:0 0 6px;}
+  .leader{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 4px;}
+  .leader-name{
+    font-family:Georgia,serif;font-weight:700;font-size:clamp(26px,7vw,36px);line-height:1.15;
+    color:var(--gold-bright);overflow-wrap:anywhere;direction:ltr;unicode-bidi:isolate;
+  }
+  .leader-pts{font-family:Georgia,serif;font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums;}
+  .updated{font-size:12px;color:var(--text-dim);margin:0 0 16px;}
+  .rows{display:flex;flex-direction:column;gap:6px;margin:0 0 18px;}
+  .row{
+    display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:9px 12px;
+  }
+  .row.r2{border-color:rgba(184,188,196,.4);} .row.r3{border-color:rgba(184,122,74,.4);}
+  .rk{font-family:Georgia,serif;font-weight:700;text-align:center;color:var(--text-dim);}
+  .r2 .rk{color:var(--silver);} .r3 .rk{color:var(--bronze);}
+  .nm{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;unicode-bidi:isolate;text-align:right;}
+  .pt{font-family:Georgia,serif;font-size:14px;color:var(--gold);background:rgba(201,161,90,.08);border-radius:6px;padding:3px 8px;font-variant-numeric:tabular-nums;}
+  .btn{
+    display:block;text-align:center;text-decoration:none;font-weight:700;font-size:14px;
+    color:var(--felt);background:var(--gold);border-radius:24px;padding:11px 16px;
+  }
+  .btn:hover{background:var(--gold-bright);}
+  .btn:focus-visible{outline:2px solid var(--ivory);outline-offset:3px;}
+  .state{text-align:center;padding:18px 8px;color:var(--text-dim);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="card"><div class="grid" id="grid">
+  <img class="pic" id="pic" alt="نتائج آخر بطولة" hidden>
+  <div class="inner">
+    <p class="kicker">♞ المتصدر حالياً</p>
+    <div id="body"><div class="state">جارِ تحميل الترتيب…</div></div>
+    <p class="desc">تابع تقدمك ونافس على المراكز الأولى في الترتيب العام لـ دي زاد شس كلوب
+يمكنك جمع النقاط من خلال المشاركة في التورنوات الأسبوعية:
+🥇 المركز الأول :10 نقاط
+🥈 المركز الثاني : 5 نقاط
+🥉 المركز الثالث : 3 نقاط
+كل تورنوا فرصة للتقدم في الترتيب وبناء اسمك بين أفضل لاعبي الشطرنج في المجتمع.</p>
+    <a class="btn" id="btn" href="https://sites.google.com/view/dzchessclub/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81?authuser=0" target="_top" rel="noopener">عرض الترتيب الكامل</a>
+  </div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSr5GihkKzDhKspZA9izIzjlXy_O3AE51xjJx7DnrJbSyDlFslA1SwjDRUeM6lqwpDYskCzAUua_hNE/pub?gid=233985793&single=true&output=csv";
+  const PIC_URL = "latest.png";   // published by the GitHub Action later; the card hides it if the file is missing
+  const body = document.getElementById('body');
+
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // optional picture: shown only when it loads
+  const pic = document.getElementById('pic');
+  const grid = document.getElementById('grid');
+  pic.onload = () => { pic.hidden = false; grid.classList.add('has-pic'); };
+  pic.onerror = () => { pic.hidden = true; grid.classList.remove('has-pic'); };
+  pic.src = PIC_URL + '?v=' + Math.floor(Date.now() / 3600000);
+
+  function render(rows){
+    const p = rows
+      .filter(r => r.Player && r.Player.trim() !== '')
+      .map(r => ({ name: r.Player.trim(), pts: parseFloat(r['Total Points']) || 0 }))
+      .sort((a, b) => b.pts - a.pts);
+    if (!p.length){ body.innerHTML = '<div class="state">لا يوجد لاعبون بعد.</div>'; return; }
+
+    // competition ranking from points (ties share a rank), so the card never depends on the Rank column being fresh
+    let rank = 0, prev = null;
+    p.forEach((x, i) => { if (x.pts !== prev){ rank = i + 1; prev = x.pts; } x.rank = rank; });
+
+    const leaders = p.filter(x => x.rank === 1);
+    const top = p.filter(x => x.rank <= 3).slice(0, 6);
+    const leaderName = leaders.map(x => esc(x.name)).join(' · ');
+
+    body.innerHTML =
+      '<div class="leader"><span class="leader-name">' + leaderName + '</span>' +
+      '<span class="leader-pts">' + leaders[0].pts + ' نقطة</span></div>' +
+      '<p class="updated">يتحدّث بعد بطولة الجمعة كل أسبوع</p>' +
+      '<div class="rows">' + top.map(x =>
+        '<div class="row r' + x.rank + '"><span class="rk">' + x.rank + '</span>' +
+        '<span class="nm">' + esc(x.name) + '</span><span class="pt">' + x.pts + '</span></div>'
+      ).join('') + '</div>';
+  }
+
+  Papa.parse(CSV_URL, {
+    download: true, header: true,
+    complete: res => render(res.data),
+    error: () => { body.innerHTML = '<div class="state">تعذّر تحميل الترتيب حالياً. أعد المحاولة لاحقاً.</div>'; }
+  });
+</script>
+</body>
+</html>
