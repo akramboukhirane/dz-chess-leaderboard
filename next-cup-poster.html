@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>التورنوا القادم - البوستر - DZ Chess Club</title>
+<style>
+  /* next-cup-poster V1.0 (2026-12-10): one block = one Google Sites embed. Same palette as home-card. */
+  :root{--board-dark:#1b1410;--ivory:#efe6d8;--gold:#c9a15a;--gold-bright:#e6c37c;--felt:#173d2e;--text-dim:#a99a86;--wa:#25d366;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:transparent;font-family:'Tahoma','Segoe UI',system-ui,sans-serif;color:var(--ivory);}
+  .card{overflow:hidden;position:relative;background:linear-gradient(180deg,var(--board-dark),#120d0a);border:1px solid #3a2c22;border-radius:14px;}
+  .inner{padding:16px;position:relative;}
+  .inner::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(45deg,rgba(201,161,90,.035) 0,rgba(201,161,90,.035) 2px,transparent 2px,transparent 34px);}
+  .inner>*{position:relative;}
+  .kicker{font-size:13px;color:var(--text-dim);margin:0 0 6px;}
+  .name{font-family:Georgia,serif;font-weight:700;font-size:clamp(20px,5.5vw,26px);line-height:1.25;color:var(--gold-bright);margin:0 0 6px;direction:ltr;unicode-bidi:isolate;text-align:right;overflow-wrap:anywhere;}
+  .date{font-size:15px;margin:0 0 12px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+  .chip{background:rgba(201,161,90,.08);border:1px solid rgba(201,161,90,.3);border-radius:8px;padding:6px 10px;font-size:13px;}
+  .chip b{font-family:Georgia,serif;color:var(--gold-bright);font-variant-numeric:tabular-nums;}
+  .desc{font-size:13.5px;line-height:1.9;margin:0 0 12px;white-space:pre-line;}
+  .pic{display:block;width:100%;height:auto;border-bottom:1px solid #3a2c22;}
+  .btn{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:14px;border-radius:24px;padding:11px 16px;}
+  .btn small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px;}
+  .join{color:var(--felt);background:var(--gold);} .join:hover{background:var(--gold-bright);}
+  .wa-box{border-top:1px solid #3a2c22;margin-top:6px;padding-top:12px;}
+  .wa-box p{font-size:13px;line-height:1.8;color:var(--text-dim);margin:0 0 10px;}
+  .wa{color:#0b2a17;background:var(--wa);} .wa:hover{filter:brightness(1.08);}
+  .btn:focus-visible{outline:2px solid var(--ivory);outline-offset:3px;}
+  .state{text-align:center;padding:16px 8px;color:var(--text-dim);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <img class="pic" id="pic" alt="بوستر التورنوا القادم" hidden>
+  <div class="inner">
+    <div id="top"></div>
+    <div id="joinBox"><div class="state">جارِ تحميل التورنوا…</div></div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+  const TOURNEY_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSr5GihkKzDhKspZA9izIzjlXy_O3AE51xjJx7DnrJbSyDlFslA1SwjDRUeM6lqwpDYskCzAUua_hNE/pub?gid=1241906500&single=true&output=csv";
+  const LINKS_CSV   = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSr5GihkKzDhKspZA9izIzjlXy_O3AE51xjJx7DnrJbSyDlFslA1SwjDRUeM6lqwpDYskCzAUua_hNE/pub?gid=1624631751&single=true&output=csv";
+  const POSTER_BASE = "https://raw.githubusercontent.com/akramboukhirane/dz-chess-club/main/posters/";
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safeUrl = u => /^https:\/\//i.test(u) ? u : '';
+  const $ = id => document.getElementById(id);
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone:'Africa/Algiers'}).format(new Date());
+  const iso = d => { const m = (d||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0') : ''; };
+  const pretty = i => new Date(i + 'T12:00:00Z').toLocaleDateString('ar-DZ-u-nu-latn', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
+  const loadCsv = url => new Promise((ok, no) => Papa.parse(url, {download:true, header:true, complete:r=>ok(r.data), error:no}));
+  async function nextCup(){
+    const rows = await loadCsv(TOURNEY_CSV);
+    const n = rows.map(r => ({ r, d: iso(r['date']) }))
+      .filter(x => x.d && x.d >= today && (x.r['link']||'').trim())
+      .sort((a, b) => a.d.localeCompare(b.d))[0];
+    return n || null;
+  }
+
+  const fail = () => { $('joinBox').innerHTML = '<div class="state">تعذّر تحميل معلومات التورنوا حالياً.</div>'; };
+  async function main(){
+    const next = await nextCup();
+    if (!next){ $('joinBox').innerHTML = '<div class="state">لا يوجد تورنوا مجدول حالياً. تابعونا قريباً.</div>'; return; }
+    const r = next.r, link = safeUrl((r['link']||'').trim());
+    const rawName = (r['turnement name']||'').trim(), name = esc(rawName);
+    const code = (r['entery code']||'').trim();
+    const num = (rawName.match(/#\s*(\d+)/)||[])[1];
+    const dateTxt = (next.d === today ? 'اليوم · ' : '') + esc(pretty(next.d));
+    // Poster of THIS cup only (a stale poster never shows); title appears only while there is no picture
+    const pic = $('pic');
+    const showTitle = () => { $('top').innerHTML = '<p class="kicker">♞ التورنوا القادم</p><p class="name">' + name + '</p><p class="date">' + dateTxt + '</p>'; };
+    pic.onload = () => { pic.hidden = false; $('top').innerHTML = ''; };
+    pic.onerror = () => { pic.hidden = true; showTitle(); };
+    if (num) pic.src = POSTER_BASE + 'poster_cup' + num + '_square_ar.png?v=' + Math.floor(Date.now()/3600000); else showTitle();
+    $('joinBox').innerHTML = link ? '<a class="btn join" href="' + esc(link) + '" target="_blank" rel="noopener">انضم للتورنوا على Lichess' +
+      (code ? '<small>كود الدخول: ' + esc(code) + '</small>' : '') + '</a>' : '';
+  }
+  main().catch(fail);
+</script>
+</body>
+</html>
