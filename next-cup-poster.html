@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>التورنوا القادم - البوستر - DZ Chess Club</title>
 <style>
-  /* next-cup-poster V1.0 (2026-12-10): one block = one Google Sites embed. Same palette as home-card. */
+  /* next-cup-poster V1.1 (2026-12-12: .pic[hidden] fix, broken-image icon showed when the poster file does not exist yet; V1.0 2026-12-10): one block = one Google Sites embed. Same palette as home-card. */
   :root{--board-dark:#1b1410;--ivory:#efe6d8;--gold:#c9a15a;--gold-bright:#e6c37c;--felt:#173d2e;--text-dim:#a99a86;--wa:#25d366;}
   *{box-sizing:border-box;}
   html,body{margin:0;background:transparent;font-family:'Tahoma','Segoe UI',system-ui,sans-serif;color:var(--ivory);}
@@ -21,6 +21,7 @@
   .chip b{font-family:Georgia,serif;color:var(--gold-bright);font-variant-numeric:tabular-nums;}
   .desc{font-size:13.5px;line-height:1.9;margin:0 0 12px;white-space:pre-line;}
   .pic{display:block;width:100%;height:auto;border-bottom:1px solid #3a2c22;}
+ .pic[hidden]{display:none;}
   .btn{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:14px;border-radius:24px;padding:11px 16px;}
   .btn small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px;}
   .join{color:var(--felt);background:var(--gold);} .join:hover{background:var(--gold-bright);}
